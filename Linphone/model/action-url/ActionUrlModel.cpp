@@ -120,7 +120,6 @@ QVariantMap ActionUrlModel::callLogParams(const std::shared_ptr<linphone::CallLo
 		auto startDate = QDateTime::fromSecsSinceEpoch(start);
 		params["start"] = startDate.toString(Qt::ISODate);
 		params["start_ts"] = QString::number(start);
-		params["end"] = startDate.addSecs(callLog->getDuration()).toString(Qt::ISODate);
 	}
 	return params;
 }
@@ -138,6 +137,17 @@ QVariantMap ActionUrlModel::callParams(const std::shared_ptr<linphone::Call> &ca
 		params["display_name"] = Utils::coreStringToAppString(call->getRemoteAddress()->getDisplayName());
 	if (params.value("duration").toInt() == 0 && call->getDuration() > 0)
 		params["duration"] = QString::number(call->getDuration());
+	switch (call->getState()) {
+		case linphone::Call::State::End:
+		case linphone::Call::State::Error:
+		case linphone::Call::State::Released:
+			params["end"] = QDateTime::currentDateTime().toString(Qt::ISODate);
+			break;
+		default:
+			// The call log reports a provisional "aborted" status while the call is running.
+			params.remove("status");
+			break;
+	}
 	return params;
 }
 

@@ -23,6 +23,7 @@
 
 #include <QApplication>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QQuickWindow>
@@ -478,7 +479,10 @@ void CoreModel::onCallEncryptionChanged(const std::shared_ptr<linphone::Core> &c
 void CoreModel::onCallLogUpdated(const std::shared_ptr<linphone::Core> &core,
                                  const std::shared_ptr<linphone::CallLog> &callLog) {
 	if (callLog && callLog->getStatus() == linphone::Call::Status::Missed) {
-		ActionUrlModel::getInstance()->trigger(ActionUrlModel::MissedCall, ActionUrlModel::callLogParams(callLog));
+		auto params = ActionUrlModel::callLogParams(callLog);
+		// The SDK has no end date (the duration excludes ringing): the call has just ended.
+		params["end"] = QDateTime::currentDateTime().toString(Qt::ISODate);
+		ActionUrlModel::getInstance()->trigger(ActionUrlModel::MissedCall, params);
 		emit unreadNotificationsChanged();
 	}
 	emit callLogUpdated(core, callLog);
