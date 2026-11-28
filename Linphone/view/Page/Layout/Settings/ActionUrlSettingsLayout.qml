@@ -95,26 +95,37 @@ AbstractSettingsLayout {
 					Layout.fillWidth: true
 					spacing: Utils.getSizeWithScreenRatio(10)
 					// Proxy object so that DecoratedTextField can write a single map entry.
+					// The field must only be created once the stored value is known: it writes its
+					// content back to the proxy and would otherwise erase the URL.
 					QtObject {
 						id: urlProxy
-						property bool ready: false
-						property string value: ""
+						property string value
 						Component.onCompleted: {
 							value = SettingsCpp.actionUrls[row.modelData.key] || ""
-							ready = true
+							valueChanged.connect(function() {
+								SettingsCpp.setActionUrl(row.modelData.key, urlProxy.value)
+							})
+							fieldLoader.active = true
 						}
-						onValueChanged: if (ready) SettingsCpp.setActionUrl(row.modelData.key, value)
 					}
-					DecoratedTextField {
+					// DecoratedTextField takes the width of its parent.
+					ColumnLayout {
 						Layout.fillWidth: true
-						title: row.modelData.title
-						placeHolder: "http://"
-						useTitleAsPlaceHolder: false
-						propertyName: "value"
-						propertyOwner: urlProxy
-						toValidate: true
-						isValid: function(text) {
-							return text.length === 0 || /^https?:\/\/\S+$/i.test(text)
+						Loader {
+							id: fieldLoader
+							Layout.fillWidth: true
+							active: false
+							sourceComponent: DecoratedTextField {
+								title: row.modelData.title
+								placeHolder: "http://"
+								useTitleAsPlaceHolder: false
+								propertyName: "value"
+								propertyOwner: urlProxy
+								toValidate: true
+								isValid: function(text) {
+									return text.length === 0 || /^https?:\/\/\S+$/i.test(text)
+								}
+							}
 						}
 					}
 					MediumButton {

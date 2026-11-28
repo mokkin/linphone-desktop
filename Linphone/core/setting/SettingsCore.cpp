@@ -1280,10 +1280,13 @@ void SettingsCore::startEchoCancellerCalibration() {
 }
 
 void SettingsCore::setActionUrl(const QString &event, const QString &url) {
-	QVariantMap urls = mActionUrls;
-	if (urls.value(event).toString() == url) return;
-	urls[event] = url;
-	emit setActionUrls(urls);
+	// Merge in the model thread: mActionUrls may be outdated when several URLs are changed in a row.
+	mSettingsModelConnection->invokeToModel([event, url]() {
+		auto settingsModel = SettingsModel::getInstance();
+		QVariantMap urls = settingsModel->getActionUrls();
+		urls[event] = url;
+		settingsModel->setActionUrls(urls);
+	});
 }
 
 void SettingsCore::testActionUrl(const QString &event) {
